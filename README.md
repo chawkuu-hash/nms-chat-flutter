@@ -1,23 +1,15 @@
-# nmsflutter
-
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
 # NMS Social
 
 A Flutter mobile client for the NMS PHP/SQLite REST API.
+
+## Features
+
+- Sign in and registration with secure token storage
+- Search people, view profiles, send/respond to friend requests, and manage friends
+- Start direct and group chats; send text and attachments, reply to and delete messages
+- Browse and create text/photo posts, like posts, and manage comments
+- Create and view 24-hour text, image, and video stories
+- Edit your profile and avatar; choose system, light, or dark appearance
 
 ## API configuration
 
@@ -37,7 +29,7 @@ flutter pub get
 flutter run
 ```
 
-## Android permissions
+## Android release
 
-The Android manifest must include Internet, camera, microphone, and media
-permissions for posts, stories, voice messages, and WebRTC calls.
+The release build uses the local signing configuration in
+`android/key.properties`. Never commit signing properties or the keystore.

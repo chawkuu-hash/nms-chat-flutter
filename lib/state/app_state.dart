@@ -16,6 +16,11 @@ class AppState extends ChangeNotifier {
   bool get isAuthenticated => user != null;
   Map<String, dynamic>? user;
 
+  void updateUser(Map<String, dynamic> value) {
+    user = value;
+    notifyListeners();
+  }
+
   Future<void> _restoreTheme() async {
     final value = await _themeStorage.read(key: _themeKey);
     if (value == 'light') {
