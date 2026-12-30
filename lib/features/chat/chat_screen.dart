@@ -262,6 +262,16 @@ class _ConversationScreenState extends State<ConversationScreen> {
     super.dispose();
   }
 
+  void _mergeMessages(Iterable<dynamic> incoming) {
+    final byId = <int, Map<String, dynamic>>{};
+    for (final item in [..._messages, ...incoming]) {
+      final message = Map<String, dynamic>.from(item as Map);
+      byId[(message['id'] as num).toInt()] = message;
+    }
+    final ids = byId.keys.toList()..sort();
+    _messages = ids.map((id) => byId[id]!).toList();
+  }
+
   Future<void> _load({bool initial = false, bool silent = false}) async {
     if (_requestInFlight) return;
     _requestInFlight = true;
@@ -279,11 +289,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
         final incoming = List<dynamic>.from(
           data['messages'] as List? ?? const [],
         );
-        if (_messages.isEmpty) {
-          _messages = incoming;
-        } else if (incoming.isNotEmpty) {
-          _messages.addAll(incoming);
-        }
+        _mergeMessages(incoming);
         _peerLastReadId = data['peer_last_read_id'] as int? ?? 0;
         _loadError = null;
         final deletedIds = List<dynamic>.from(
@@ -326,14 +332,14 @@ class _ConversationScreenState extends State<ConversationScreen> {
     _controller.clear();
     setState(() => _sending = true);
     try {
-      await context.read<AppState>().api.post(
+      final data = await context.read<AppState>().api.upload(
         '/conversations/${widget.conversationId}/messages',
-        data: {
-          'content': content,
-          if (_replyToId != null) 'reply_to_id': _replyToId,
-        },
+        {'content': content, if (_replyToId != null) 'reply_to_id': _replyToId},
       );
+      if (!mounted) return;
       setState(() {
+        final message = data is Map ? data['message'] : null;
+        if (message is Map) _mergeMessages([message]);
         _replyToId = null;
         _replyText = null;
       });
@@ -367,8 +373,16 @@ class _ConversationScreenState extends State<ConversationScreen> {
       if (!mounted) return;
       setState(() => _sending = true);
       final filePart = MultipartFile.fromBytes(bytes, filename: file.name);
-      await api.upload('/conversations/${widget.conversationId}/messages', {
-        'file': filePart,
+      final data = await api.upload(
+        '/conversations/${widget.conversationId}/messages',
+        {'file': filePart, if (_replyToId != null) 'reply_to_id': _replyToId},
+      );
+      if (!mounted) return;
+      setState(() {
+        final message = data is Map ? data['message'] : null;
+        if (message is Map) _mergeMessages([message]);
+        _replyToId = null;
+        _replyText = null;
       });
       await _load();
     } on ApiException catch (e) {
@@ -401,11 +415,13 @@ class _ConversationScreenState extends State<ConversationScreen> {
       await context.read<AppState>().api.delete(
         '/conversations/${widget.conversationId}/messages/${message['id']}',
       );
+      if (!mounted) return;
       setState(() {
         message['is_deleted'] = true;
         message['content'] = null;
         message['file_url'] = null;
         message['file_name'] = null;
+        message['duration_sec'] = null;
       });
     } on ApiException catch (e) {
       _showError(e.message);

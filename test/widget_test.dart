@@ -137,4 +137,57 @@ void main() {
     expect(find.text('New conversation'), findsOneWidget);
     expect(find.text('Find by name or phone'), findsOneWidget);
   });
+
+  testWidgets('chat text messages use multipart API and show its response', (
+    WidgetTester tester,
+  ) async {
+    final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+    var sentMultipart = false;
+    String? sentContent;
+    _serveApi(dio, (options) {
+      if (options.method == 'GET' &&
+          options.uri.path.endsWith('/conversations/7/messages')) {
+        return {
+          'messages': <dynamic>[],
+          'peer_last_read_id': 0,
+          'deleted_ids': <dynamic>[],
+          'total_unread': 0,
+        };
+      }
+      if (options.method == 'POST' &&
+          options.uri.path.endsWith('/conversations/7/messages')) {
+        final data = options.data;
+        if (data is FormData) {
+          sentMultipart = true;
+          sentContent = Map.fromEntries(data.fields)['content'];
+        }
+        return {
+          'message': {
+            'id': 13,
+            'conversation_id': 7,
+            'sender_id': 1,
+            'sender_name': 'Me',
+            'message_type': 'text',
+            'content': 'Sent by API',
+            'created_at': '2026-12-30 12:00:00',
+            'reply_to': null,
+          },
+        };
+      }
+      throw StateError('Unexpected API request: ${options.uri}');
+    });
+
+    await _pumpAuthenticated(
+      tester,
+      const ConversationScreen(conversationId: 7, title: 'Alice', peerId: 42),
+      dio,
+    );
+    await tester.enterText(find.byType(TextField), 'Hello API');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+
+    expect(sentMultipart, isTrue);
+    expect(sentContent, 'Hello API');
+    expect(find.text('Sent by API'), findsOneWidget);
+  });
 }
