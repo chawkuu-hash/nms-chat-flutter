@@ -77,6 +77,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             conversationId: conversation['id'] as int,
             title: conversation['title']?.toString() ?? 'Chat',
             peerId: widget.userId,
+            avatarUrl: conversation['avatar_url']?.toString(),
           ),
         ),
       );

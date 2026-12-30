@@ -138,6 +138,65 @@ void main() {
     expect(find.text('Find by name or phone'), findsOneWidget);
   });
 
+  testWidgets('chat inbox supports unread filtering and local search', (
+    WidgetTester tester,
+  ) async {
+    final dio = Dio(BaseOptions(baseUrl: AppConfig.apiBaseUrl));
+    _serveApi(dio, (options) {
+      if (options.uri.path.endsWith('/conversations')) {
+        return {
+          'total_unread': 2,
+          'conversations': [
+            {
+              'id': 5,
+              'type': 'direct',
+              'title': 'Alice',
+              'avatar_url': null,
+              'peer': {'id': 2, 'username': 'Alice'},
+              'unread_count': 0,
+              'last_message': {
+                'sender_id': 2,
+                'message_type': 'text',
+                'content': 'Hello there',
+                'created_at': '2026-12-30 12:00:00',
+              },
+            },
+            {
+              'id': 6,
+              'type': 'group',
+              'title': 'Project Team',
+              'avatar_url': null,
+              'peer': null,
+              'unread_count': 2,
+              'last_message': {
+                'sender_id': 3,
+                'message_type': 'text',
+                'content': 'Meet now',
+                'created_at': '2026-12-30 12:05:00',
+              },
+            },
+          ],
+        };
+      }
+      throw StateError('Unexpected API request: ${options.uri}');
+    });
+
+    await _pumpAuthenticated(tester, const ChatScreen(), dio);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Project Team'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Unread · 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alice'), findsNothing);
+    expect(find.text('Project Team'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.enterText(find.byType(TextField), 'Alice');
+    await tester.pumpAndSettle();
+    expect(find.text('Alice'), findsNWidgets(2));
+    expect(find.text('Project Team'), findsNothing);
+  });
+
   testWidgets('chat text messages use multipart API and show its response', (
     WidgetTester tester,
   ) async {
@@ -183,7 +242,7 @@ void main() {
       dio,
     );
     await tester.enterText(find.byType(TextField), 'Hello API');
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(find.byTooltip('Send message'));
     await tester.pumpAndSettle();
 
     expect(sentMultipart, isTrue);
